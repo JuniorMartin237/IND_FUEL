@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IND FUEL - Surveillance Fuels</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0a0f1e 0%, #0f172a 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .navbar {
+            background: #0f172a;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #fbbf24;
+        }
+        .logo { font-size: 1.5rem; font-weight: bold; background: linear-gradient(135deg, #fbbf24, #ff6b6b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .nav-links { display: flex; gap: 20px; }
+        .nav-link { color: #94a3b8; text-decoration: none; padding: 8px 16px; border-radius: 8px; }
+        .nav-link:hover, .nav-link.active { background: #1e293b; color: #fbbf24; }
+        
+        .container { max-width: 1200px; margin: 0 auto; padding: 30px; }
+        h1 { color: #fbbf24; margin-bottom: 20px; }
+        
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #e2e8f0;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn:hover { background: #334155; border-color: #fbbf24; }
+        .btn-danger { background: #7f1d1d; border-color: #ef4444; }
+        .btn-danger:hover { background: #991b1b; }
+        .btn-success { background: #14532d; border-color: #22c55e; }
+        
+        .fuels-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+        .fuel-card {
+            background: #1e293b;
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid #334155;
+            transition: transform 0.3s;
+        }
+        .fuel-card:hover { transform: translateY(-5px); }
+        .fuel-card.active { border-left: 4px solid #22c55e; }
+        .fuel-card.stopped { border-left: 4px solid #ef4444; opacity: 0.7; }
+        .fuel-name { font-size: 1.3rem; font-weight: bold; color: #fbbf24; margin-bottom: 15px; }
+        .fuel-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            margin-bottom: 15px;
+        }
+        .status-active { background: #22c55e20; color: #22c55e; border: 1px solid #22c55e; }
+        .status-stopped { background: #ef444420; color: #ef4444; border: 1px solid #ef4444; }
+        .fuel-values { margin: 15px 0; }
+        .fuel-values p { margin: 8px 0; }
+        .fuel-actions { display: flex; gap: 10px; margin-top: 15px; }
+        .alert { color: #ef4444; font-weight: bold; }
+        
+        footer { text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #1e293b; color: #64748b; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">🛢️ IND FUEL Monitoring</div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">📊 Dashboard</a>
+            <a href="/fuels" class="nav-link active">⛽ Surveillance Fuels</a>
+            <a href="/recommendations" class="nav-link">📋 États & Recommandations</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>⛽ Surveillance des Fuels</h1>
+        
+        <div class="toolbar">
+            <button class="btn" onclick="refreshData()">🔄 Rafraîchir</button>
+            <button class="btn" onclick="exportCSV()">📥 Exporter CSV</button>
+            <button class="btn" onclick="startAllFuels()">▶️ Démarrer tous</button>
+            <button class="btn btn-danger" onclick="stopAllFuels()">⏹️ Arrêter tous</button>
+        </div>
+        
+        <div class="fuels-grid" id="fuelsGrid">
+            <div style="text-align:center; padding:50px;">Chargement des fuels...</div>
+        </div>
+        
+        <footer>Cliquez sur Démarrer/Arrêter pour contrôler chaque fuel indépendamment</footer>
+    </div>
+
+    <script>
+        async function loadFuels() {
+            try {
+                const resp = await fetch('/api/fuels/');
+                const fuels = await resp.json();
+                const container = document.getElementById('fuelsGrid');
+                
+                if (fuels.length === 0) {
+                    container.innerHTML = '<div style="text-align:center; padding:50px;">Aucun fuel configuré</div>';
+                    return;
+                }
+                
+                container.innerHTML = fuels.map(fuel => {
+                    const isActive = fuel.is_active;
+                    const statusClass = isActive ? 'status-active' : 'status-stopped';
+                    const statusText = isActive ? '🟢 ACTIF' : '🔴 ARRÊTÉ';
+                    const cardClass = isActive ? 'fuel-card active' : 'fuel-card stopped';
+                    
+                    // Déterminer si en alerte
+                    let alertHtml = '';
+                    if (fuel.last_pressure) {
+                        const isAlert = (fuel.last_pressure < 2.0 || fuel.last_pressure > 3.0 || 
+                                        fuel.last_flow < 100 || fuel.last_flow > 140 || 
+                                        fuel.last_temperature < 42 || fuel.last_temperature > 50);
+                        if (isAlert) alertHtml = '<span class="alert">⚠️ ALERTE CRITIQUE</span>';
+                    }
+                    
+                    return `
+                        <div class="${cardClass}" data-fuel-id="${fuel.id}" data-fuel-name="${fuel.name}">
+                            <div class="fuel-name">${fuel.name}</div>
+                            <div class="fuel-status ${statusClass}">${statusText}</div>
+                            <div class="fuel-values">
+                                <p>📊 Pression: <strong>${fuel.last_pressure ?? '---'}</strong> bar</p>
+                                <p>💧 Débit: <strong>${fuel.last_flow ?? '---'}</strong> m³/h</p>
+                                <p>🌡️ Température: <strong>${fuel.last_temperature ?? '---'}</strong> °C</p>
+                                <p>🕐 Dernière mesure: ${fuel.last_update ? new Date(fuel.last_update).toLocaleTimeString() : 'Aucune'}</p>
+                                ${alertHtml}
+                            </div>
+                            <div class="fuel-actions">
+                                ${!isActive ? `<button class="btn btn-success" onclick="toggleFuel(${fuel.id}, true)">▶️ Démarrer</button>` : ''}
+                                ${isActive ? `<button class="btn btn-danger" onclick="toggleFuel(${fuel.id}, false)">⏹️ Arrêter</button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch(e) {
+                console.error(e);
+                document.getElementById('fuelsGrid').innerHTML = '<div style="text-align:center; padding:50px;">Erreur de chargement</div>';
+            }
+        }
+        
+        async function toggleFuel(fuelId, start) {
+            try {
+                const resp = await fetch(`/api/fuels/${fuelId}/toggle/`, { method: 'POST' });
+                if (resp.ok) {
+                    await loadFuels();
+                    // Optionnel: recharger aussi le dashboard
+                } else {
+                    alert('Erreur lors du contrôle du fuel');
+                }
+            } catch(e) {
+                alert('Erreur réseau');
+            }
+        }
+        
+        async function startAllFuels() {
+            // Récupérer tous les fuels et les démarrer un par un
+            const resp = await fetch('/api/fuels/');
+            const fuels = await resp.json();
+            for (const fuel of fuels) {
+                if (!fuel.is_active) {
+                    await fetch(`/api/fuels/${fuel.id}/toggle/`, { method: 'POST' });
+                }
+            }
+            await loadFuels();
+        }
+        
+        async function stopAllFuels() {
+            const resp = await fetch('/api/fuels/');
+            const fuels = await resp.json();
+            for (const fuel of fuels) {
+                if (fuel.is_active) {
+                    await fetch(`/api/fuels/${fuel.id}/toggle/`, { method: 'POST' });
+                }
+            }
+            await loadFuels();
+        }
+        
+        async function exportCSV() {
+            window.location.href = '/api/export/csv/';
+        }
+        
+        async function refreshData() {
+            await loadFuels();
+        }
+        
+        // Actualisation automatique toutes les 5 secondes
+        loadFuels();
+        setInterval(loadFuels, 5000);
+    </script>
+</body>
+</html>

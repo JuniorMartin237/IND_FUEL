@@ -1,0 +1,32 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+     <title>IND FUEL - Monitoring Pipeline</title>
+    <link rel="stylesheet" href="{% static 'themes.css' %}">
+</head>
+<body>
+    <div class="container">
+        <div class="nav">
+            <div class="nav-links">
+                <a href="/">Dashboard</a>
+                <a href="/fuels/">Fuels</a>
+                <a href="/recommendations/" class="active">Recommandations</a>
+            </div>
+            <div class="theme-switcher">
+                <button class="theme-btn" data-theme="dark" title="Thème sombre">🌙</button>
+                <button class="theme-btn" data-theme="light" title="Thème clair">☀️</button>
+            </div>
+        </div>
+{% block content %}
+
+{% endblock %}
+        
+
+    <script src="{% static 'theme.js' %}"></script>
+</body>
+</html>
