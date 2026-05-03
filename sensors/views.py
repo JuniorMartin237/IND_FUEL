@@ -71,13 +71,16 @@ def login_view(request):
         if user is not None:
             login(request, user)
             # S'assurer que l'utilisateur a un profil
-            ensure_user_profile(user)
+            profile = ensure_user_profile(user)
             AccessLog.objects.create(
                 user=user,
                 action="Connexion",
                 ip_address=request.META.get('REMOTE_ADDR')
             )
-            return redirect('dashboard')
+            if profile.role == "ADMIN":
+                return redirect('dashboard')
+            else:
+                return redirect('fuels_page')
         else:
             error = "Nom d'utilisateur ou mot de passe incorrect"
     
