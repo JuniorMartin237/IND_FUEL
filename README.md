@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # IND FUEL - Plateforme de Monitoring Multi-Fuel
 
 ## Objectif
@@ -66,3 +67,7 @@ Développeur full stack (Django & Flutter) & Data Analyste
 Projet réalisé en 1 mois
 +237 695 694 369
 juniorbaketegmartin@gmail.com
+=======
+# IND_FUEL
+Pipeline multi-fuels : dashboard temps réel, capteurs virtuels (pression, débit, température), alertes &amp; recommandations. Multi-rôles, logs, exports CSV. Backend Django + WebSocket, front Flutter/HTML/CSS/JS. Industrie pétrole.
+>>>>>>> 3bab63a70cbe7ede51b4d4ca8baa68a9a9393cc3

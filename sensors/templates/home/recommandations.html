@@ -1,88 +1,11 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IND FUEL - États & Recommandations</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #0a0f1e 0%, #0f172a 100%); color: #e2e8f0; min-height: 100vh; }
-        .navbar { background: #0f172a; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #fbbf24; }
-        .logo { font-size: 1.5rem; font-weight: bold; background: linear-gradient(135deg, #fbbf24, #ff6b6b); -webkit-background-clip: text; background-clip: text; color: transparent; }
-        .nav-links { display: flex; gap: 20px; }
-        .nav-link { color: #94a3b8; text-decoration: none; padding: 8px 16px; border-radius: 8px; }
-        .nav-link:hover, .nav-link.active { background: #1e293b; color: #fbbf24; }
-        .container { max-width: 1200px; margin: 0 auto; padding: 30px; }
-        h1 { color: #fbbf24; margin-bottom: 20px; }
-        .grid-2cols { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 30px; }
-        .card { background: #1e293b; border-radius: 15px; padding: 20px; border: 1px solid #334155; }
-        .card h3 { color: #fbbf24; margin-bottom: 15px; font-size: 1.1rem; }
-        
-        .recommendation-item { padding: 15px; border-bottom: 1px solid #334155; }
-        .rec-title { font-weight: bold; font-size: 1rem; margin-bottom: 8px; }
-        .severity-3 { color: #ef4444; border-left: 3px solid #ef4444; padding-left: 12px; margin-bottom: 10px; }
-        .severity-2 { color: #f97316; border-left: 3px solid #f97316; padding-left: 12px; }
-        .severity-1 { color: #eab308; border-left: 3px solid #eab308; padding-left: 12px; }
-        .rec-desc { color: #94a3b8; font-size: 0.85rem; margin: 5px 0; }
-        .rec-action { background: #0f172a; padding: 8px; border-radius: 8px; margin-top: 8px; font-size: 0.85rem; color: #22c55e; }
-        
-        /* Resource monitoring style task manager */
-        .resource-header {
-            display: grid;
-            grid-template-columns: 2fr 1fr 1fr 1fr;
-            background: #0f172a;
-            padding: 10px;
-            border-radius: 8px;
-            margin-bottom: 10px;
-            font-weight: bold;
-            color: #fbbf24;
-        }
-        .resource-row {
-            display: grid;
-            grid-template-columns: 2fr 1fr 1fr 1fr;
-            padding: 12px 10px;
-            border-bottom: 1px solid #334155;
-            align-items: center;
-        }
-        .resource-name { font-weight: bold; }
-        .resource-bar-container {
-            background: #0f172a;
-            border-radius: 10px;
-            height: 20px;
-            overflow: hidden;
-        }
-        .resource-bar { height: 100%; border-radius: 10px; transition: width 0.5s; }
-        .resource-bar.cpu { background: #3b82f6; }
-        .resource-bar.memory { background: #22c55e; }
-        .resource-bar.disk { background: #fbbf24; }
-        .resource-value { font-family: monospace; }
-        
-        .performance-chart { margin-top: 20px; height: 200px; }
-        
-        footer { text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #1e293b; color: #64748b; font-size: 0.8rem; }
-        footer a { color: #fbbf24; text-decoration: none; }
-        footer a:hover { text-decoration: underline; }
+{% extends 'base.html' %}
 
-        .nav-link.logout { background: #7f1d1d; color: white; }
-        .nav-link.logout:hover { background: #991b1b; }
-        
-        @media (max-width: 768px) { .grid-2cols { grid-template-columns: 1fr; } }
-    </style>
-</head>
-<body>
-    <nav class="navbar">
-        <div class="logo">🛢️ IND FUEL Monitoring</div>
-        <div class="nav-links">
-            <a href="/" class="nav-link">📊 Dashboard</a>
-            <a href="/fuels" class="nav-link">⛽ Fuels</a>
-            <a href="/recommendations" class="nav-link active">📋 Analyse</a>
-            {% if request.user.is_superuser %}
-            <a href="/users" class="nav-link">👥 Utilisateurs</a>
-            <a href="/logs" class="nav-link">📜 Logs</a>
-            {% endif %}
-            <a href="/logout" class="nav-link logout">🚪 Déconnexion</a>
-        </div></nav>
+{% load static %}
+
+{% block title %}IND FUEL - Analyse et recommandations{% endblock %}
+
+{% block content %}
+
     <div class="container">
         <h1>📋 États & Recommandations</h1>
         <div class="grid-2cols">
@@ -104,9 +27,6 @@
             </div>
         </div>
 
-        <footer>
-            <p>© 2025-2026 - junior Martin BAKETEG - <a href="mailto:juniorbaketegmartin@gmail.com">juniorbaketegmartin@gmail.com</a> - v5.0</p>
-        </footer>
     </div>
 
     <script>
@@ -191,5 +111,4 @@
         refreshAll(); 
         setInterval(refreshAll, 10000);
     </script>
-</body>
-</html>
+{% endblock %}

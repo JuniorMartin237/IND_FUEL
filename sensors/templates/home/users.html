@@ -1,71 +1,13 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IND FUEL - Gestion des utilisateurs</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #0a0f1e 0%, #0f172a 100%); color: #e2e8f0; min-height: 100vh; }
-        .navbar { background: #0f172a; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #fbbf24; flex-wrap: wrap; gap: 10px; }
-        .logo { font-size: 1.5rem; font-weight: bold; background: linear-gradient(135deg, #fbbf24, #ff6b6b); -webkit-background-clip: text; background-clip: text; color: transparent; }
-        .nav-links { display: flex; gap: 20px; flex-wrap: wrap; }
-        .nav-link { color: #94a3b8; text-decoration: none; padding: 8px 16px; border-radius: 8px; transition: all 0.3s; }
-        .nav-link:hover, .nav-link.active { background: #1e293b; color: #fbbf24; }
-        .nav-link.logout { background: #7f1d1d; color: white; }
-        .nav-link.logout:hover { background: #991b1b; }
-        .container { max-width: 1200px; margin: 0 auto; padding: 30px; }
-        h1 { color: #fbbf24; margin-bottom: 20px; }
-        .btn { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; padding: 10px 20px; border-radius: 8px; cursor: pointer; margin-bottom: 20px; margin-right: 10px; transition: all 0.3s; }
-        .btn-primary { background: #0ea5e9; border-color: #0ea5e9; }
-        .btn-primary:hover { background: #0284c7; }
-        .btn-warning { background: #b45309; border-color: #f97316; }
-        .btn-warning:hover { background: #c2410c; }
-        .btn-success { background: #14532d; border-color: #22c55e; }
-        .btn-sm { padding: 6px 12px; font-size: 0.8rem; margin: 0 2px; }
-        
-        table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 15px; overflow: hidden; }
-        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #334155; }
-        th { background: #0f172a; color: #fbbf24; }
-        .badge { padding: 4px 8px; border-radius: 20px; font-size: 0.7rem; display: inline-block; }
-        .badge-admin { background: #ef4444; color: white; }
-        .badge-operator { background: #0ea5e9; color: white; }
-        .badge-viewer { background: #22c55e; color: white; }
-        .badge-maintenance { background: #f97316; color: white; }
-        .badge-active { background: #22c55e; color: white; }
-        .badge-inactive { background: #64748b; color: white; }
-        
-        .modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 1000; }
-        .modal-content { background: #1e293b; border-radius: 15px; padding: 25px; max-width: 500px; width: 90%; }
-        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .modal-header h3 { color: #fbbf24; }
-        .close-modal { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; }
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; color: #94a3b8; }
-        input, select { width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white; }
-        .checkbox-group { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
-        
-        footer { text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #1e293b; color: #64748b; font-size: 0.8rem; }
-        footer a { color: #fbbf24; text-decoration: none; }
-    </style>
-</head>
-<body>
-    <nav class="navbar">
-        <div class="logo">🛢️ IND FUEL Monitoring</div>
-        <div class="nav-links">
-            <a href="/" class="nav-link">📊 Dashboard</a>
-            <a href="/fuels" class="nav-link">⛽ Fuels</a>
-            <a href="/recommendations" class="nav-link">📋 Analyse</a>
-            {% if request.user.is_superuser %}
-            <a href="/users" class="nav-link active">👥 Utilisateurs</a>
-            <a href="/logs" class="nav-link">📜 Logs</a>
-            {% endif %}
-            <a href="/logout" class="nav-link logout">🚪 Déconnexion</a>
-        </div>
-    </nav>
+{% extends 'base.html' %}
+
+{% load static %}
+
+{% block title %}IND FUEL - Gestion des utilisateurs{% endblock %}
+
+{% block content %}
 
     <div class="container">
-        <h1>👥 Gestion des utilisateurs</h1>
+        <h1>👥 Gestion des utilisateurs</h1> <br>
         <button class="btn btn-primary" onclick="openAddModal()">+ Ajouter un utilisateur</button>
         
         <div style="overflow-x: auto; margin-top: 20px;">
@@ -132,10 +74,6 @@
             </form>
         </div>
     </div>
-
-    <footer>
-        <p>© 2025-2026 - junior Martin BAKETEG - <a href="mailto:juniorbaketegmartin@gmail.com">juniorbaketegmartin@gmail.com</a> - v5.0</p>
-    </footer>
 
     <script>
         let editingUserId = null;
@@ -335,5 +273,4 @@
         
         loadUsers();
     </script>
-</body>
-</html>
+{% endblock %}

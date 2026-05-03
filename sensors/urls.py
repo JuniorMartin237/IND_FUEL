@@ -1,5 +1,8 @@
 from django.urls import path
+
+from ind_fuel import settings
 from . import views
+from django.conf.urls.static import static
 
 urlpatterns = [
     # Pages HTML
@@ -37,4 +40,4 @@ urlpatterns = [
     
     # Export
     path('api/export/csv/', views.export_fuels_csv, name='export_csv'),
-]
+] + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

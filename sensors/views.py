@@ -13,6 +13,8 @@ from django.db.models import Count, Q
 from django.http import HttpResponse
 import csv
 import random
+import threading
+import time
 
 from .models import SensorData, Alert, Fuel, UserProfile, AccessLog
 
@@ -259,14 +261,14 @@ def get_fuels(request):
             'fuel_type': fuel.fuel_type,
             'capacity': fuel.capacity,
             'current_stock': fuel.current_stock,
-            'last_pressure': last_measure.pressure if last_measure else None,
-            'last_flow': last_measure.flow if last_measure else None,
-            'last_temperature': last_measure.temperature if last_measure else None,
-            'last_vibration': last_measure.vibration if last_measure else None,
-            'last_energy': last_measure.energy_consumption if last_measure else None,
-            'last_update': last_measure.timestamp.isoformat() if last_measure else None,
-            'alert_level': last_measure.alert_level() if last_measure else 0,
-            'alert_type': last_measure.get_alert_type() if last_measure else 'normal'
+            'last_pressure': last_measure.pressure if last_measure and fuel.is_active else None,
+            'last_flow': last_measure.flow if last_measure and fuel.is_active else None,
+            'last_temperature': last_measure.temperature if last_measure and fuel.is_active else None,
+            'last_vibration': last_measure.vibration if last_measure and fuel.is_active else None,
+            'last_energy': last_measure.energy_consumption if last_measure and fuel.is_active else None,
+            'last_update': last_measure.timestamp.isoformat() if last_measure and fuel.is_active else None,
+            'alert_level': last_measure.alert_level() if last_measure and fuel.is_active else 0,
+            'alert_type': last_measure.get_alert_type() if last_measure and fuel.is_active else 'normal'
         })
     return Response(result)
 
@@ -274,22 +276,28 @@ def get_fuels(request):
 @api_view(['POST'])
 @login_required
 def toggle_fuel(request, fuel_id):
-    """Active ou désactive un fuel spécifique"""
+    """Active ou désactive un fuel avec délai"""
     if not check_permission(request.user, can_control=True):
         return Response({'error': 'Permission non accordée'}, status=403)
     
     try:
         fuel = Fuel.objects.get(id=fuel_id)
-        fuel.is_active = not fuel.is_active
-        fuel.save()
+        new_status = not fuel.is_active
+        
+        # Lancement asynchrone du changement avec délai
+        change_fuel_status_async(fuel_id, new_status)
         
         AccessLog.objects.create(
             user=request.user,
-            action=f"{'Démarrage' if fuel.is_active else 'Arrêt'} du fuel {fuel.name}",
+            action=f"Demande de {'démarrage' if new_status else 'arrêt'} du fuel {fuel.name}",
             ip_address=request.META.get('REMOTE_ADDR')
         )
         
-        return Response({'status': 'success', 'is_active': fuel.is_active})
+        return Response({
+            'status': 'pending',
+            'is_active': fuel.is_active,
+            'message': f"{'Démarrage' if new_status else 'Arrêt'} en cours (quelques secondes)"
+        })
     except Fuel.DoesNotExist:
         return Response({'error': 'Fuel non trouvé'}, status=404)
 
@@ -704,3 +712,33 @@ def get_logs_stats(request):
         'logs_by_user': logs_by_user[:10],
         'last_24h': AccessLog.objects.filter(timestamp__gte=timezone.now() - timedelta(hours=24)).count()
     })
+
+
+def change_fuel_status_async(fuel_id, new_status):
+    """Change le statut d'un fuel avec délai (exécution asynchrone)"""
+    def delayed_action():
+        # Délai selon l'action
+        if new_status:  # Démarrage
+            time.sleep(22)  # 20-25 secondes
+        else:  # Arrêt
+            time.sleep(12)  # 10-15 secondes
+        
+        try:
+            fuel = Fuel.objects.get(id=fuel_id)
+            fuel.is_active = new_status
+            fuel.last_status_change = timezone.now()
+            fuel.save()
+            
+            # Appel au simulateur externe
+            import requests
+            action = 'start' if new_status else 'stop'
+            try:
+                requests.get(f'http://localhost:8080/{action}?fuel={fuel.name}', timeout=2)
+            except:
+                pass
+        except Exception as e:
+            print(f"Erreur lors du changement de statut: {e}")
+    
+    thread = threading.Thread(target=delayed_action)
+    thread.daemon = True
+    thread.start()

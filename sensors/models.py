@@ -39,6 +39,7 @@ class Fuel(models.Model):
     name = models.CharField(max_length=50, unique=True, help_text="Nom du fuel (ex: Fuel A - Gazoline)")
     is_active = models.BooleanField(default=True, help_text="True = simulation active, False = simulation arrêtée")
     created_at = models.DateTimeField(auto_now_add=True, help_text="Date de création")
+    last_status_change = models.DateTimeField(null=True, blank=True)
     
     # Nouveaux fuels ajoutés
     fuel_type = models.CharField(max_length=50, default="Standard", help_text="Type de fuel")
