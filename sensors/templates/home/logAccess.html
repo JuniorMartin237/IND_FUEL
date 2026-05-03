@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IND FUEL - Logs d'Activités</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #0a0f1e 0%, #0f172a 100%); color: #e2e8f0; min-height: 100vh; }
+        .navbar { background: #0f172a; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #fbbf24; flex-wrap: wrap; gap: 10px; }
+        .logo { font-size: 1.5rem; font-weight: bold; background: linear-gradient(135deg, #fbbf24, #ff6b6b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .nav-links { display: flex; gap: 20px; flex-wrap: wrap; }
+        .nav-link { color: #94a3b8; text-decoration: none; padding: 8px 16px; border-radius: 8px; transition: all 0.3s; }
+        .nav-link:hover, .nav-link.active { background: #1e293b; color: #fbbf24; }
+        .nav-link.logout { background: #7f1d1d; color: white; }
+        .nav-link.logout:hover { background: #991b1b; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 30px; }
+        h1 { color: #fbbf24; margin-bottom: 20px; }
+        h2 { color: #fbbf24; margin: 20px 0 15px; font-size: 1.2rem; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: #1e293b; border-radius: 15px; padding: 20px; text-align: center; border: 1px solid #334155; }
+        .stat-value { font-size: 2rem; font-weight: bold; color: #fbbf24; }
+        .stat-label { font-size: 0.8rem; color: #94a3b8; margin-top: 5px; }
+        
+        .toolbar { display: flex; justify-content: space-between; margin-bottom: 20px; gap: 15px; flex-wrap: wrap; }
+        .btn { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; padding: 10px 20px; border-radius: 8px; cursor: pointer; transition: all 0.3s; }
+        .btn:hover { background: #334155; border-color: #fbbf24; }
+        .btn-primary { background: #0ea5e9; border-color: #0ea5e9; }
+        .btn-primary:hover { background: #0284c7; }
+        
+        .filters { display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 20px; background: #1e293b; padding: 15px; border-radius: 15px; }
+        .filter-group { display: flex; flex-direction: column; gap: 5px; }
+        .filter-group label { font-size: 0.7rem; color: #94a3b8; }
+        select, input { background: #0f172a; border: 1px solid #334155; padding: 8px 12px; border-radius: 8px; color: white; }
+        
+        table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 15px; overflow: hidden; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #334155; }
+        th { background: #0f172a; color: #fbbf24; position: sticky; top: 0; }
+        .badge { padding: 4px 8px; border-radius: 20px; font-size: 0.7rem; }
+        .badge-admin { background: #ef4444; color: white; }
+        .badge-operator { background: #0ea5e9; color: white; }
+        .badge-viewer { background: #22c55e; color: white; }
+        
+        .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 30px; }
+        .card { background: #1e293b; border-radius: 15px; padding: 20px; border: 1px solid #334155; }
+        .card h3 { color: #fbbf24; margin-bottom: 15px; }
+        
+        footer { text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #1e293b; color: #64748b; font-size: 0.8rem; }
+        footer a { color: #fbbf24; text-decoration: none; }
+        
+        @media (max-width: 768px) { .charts-row { grid-template-columns: 1fr; } .filters { flex-direction: column; } }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">🛢️ IND FUEL Monitoring</div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">📊 Dashboard</a>
+            <a href="/fuels" class="nav-link">⛽ Fuels</a>
+            <a href="/recommendations" class="nav-link">📋 Analyse</a>
+            {% if request.user.is_superuser %}
+            <a href="/users" class="nav-link">👥 Utilisateurs</a>
+            <a href="/logs" class="nav-link active">📜 Logs</a>
+            {% endif %}
+            <a href="/logout" class="nav-link logout">🚪 Déconnexion</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>📜 Logs d'Activités</h1>
+        
+        <!-- Statistiques -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card"><div class="stat-value" id="totalLogs">--</div><div class="stat-label">Total des actions</div></div>
+            <div class="stat-card"><div class="stat-value" id="last24h">--</div><div class="stat-label">Dernières 24h</div></div>
+            <div class="stat-card"><div class="stat-value" id="uniqueUsers">--</div><div class="stat-label">Utilisateurs actifs</div></div>
+        </div>
+        
+        <!-- Charts -->
+        <div class="charts-row">
+            <div class="card"><h3>📊 Actions par type</h3><canvas id="actionsPieChart" style="height:250px;"></canvas></div>
+            <div class="card"><h3>👥 Top utilisateurs actifs</h3><canvas id="usersBarChart" style="height:250px;"></canvas></div>
+        </div>
+        
+        <!-- Filtres -->
+        <div class="filters">
+            <div class="filter-group"><label>Utilisateur</label><select id="filterUser"><option value="">Tous</option></select></div>
+            <div class="filter-group"><label>Action (mot-clé)</label><input type="text" id="filterAction" placeholder="ex: connexion, fuel..."></div>
+            <div class="filter-group"><label>Date début</label><input type="date" id="filterStartDate"></div>
+            <div class="filter-group"><label>Date fin</label><input type="date" id="filterEndDate"></div>
+            <div class="filter-group"><label>Limite</label><select id="filterLimit"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option><option value="500">500</option></select></div>
+            <div class="filter-group"><button class="btn btn-primary" onclick="applyFilters()">🔍 Appliquer filtres</button></div>
+            <div class="filter-group"><button class="btn" onclick="exportLogs()">📥 Exporter CSV</button></div>
+        </div>
+        
+        <!-- Tableau des logs -->
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr><th>Utilisateur</th><th>Rôle</th><th>Action</th><th>Date/Heure</th><th>IP</th></tr>
+                </thead>
+                <tbody id="logsTable"><tr><td colspan="5" style="text-align:center;">Chargement...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+    <footer>
+        <p>© 2025-2026 - junior Martin BAKETEG - <a href="mailto:juniorbaketegmartin@gmail.com">juniorbaketegmartin@gmail.com</a> - v5.0</p>
+    </footer>
+
+    <script>
+        let actionsChart = null;
+        let usersChart = null;
+        
+        async function loadStats() {
+            try {
+                const resp = await fetch('/api/logs/stats/');
+                const stats = await resp.json();
+                document.getElementById('totalLogs').innerHTML = stats.total_logs;
+                document.getElementById('last24h').innerHTML = stats.last_24h;
+                document.getElementById('uniqueUsers').innerHTML = stats.logs_by_user?.length || 0;
+                
+                // Pie chart actions
+                const actions = stats.logs_by_action || {};
+                const actionLabels = Object.keys(actions);
+                const actionData = Object.values(actions);
+                const pieCtx = document.getElementById('actionsPieChart').getContext('2d');
+                if (actionsChart) actionsChart.destroy();
+                actionsChart = new Chart(pieCtx, {
+                    type: 'pie',
+                    data: { labels: actionLabels, datasets: [{ data: actionData, backgroundColor: ['#22c55e', '#fbbf24', '#ef4444', '#3b82f6', '#f97316'] }] },
+                    options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'right' } } }
+                });
+                
+                // Bar chart utilisateurs
+                const users = stats.logs_by_user || [];
+                const userLabels = users.map(u => u.username);
+                const userData = users.map(u => u.count);
+                const barCtx = document.getElementById('usersBarChart').getContext('2d');
+                if (usersChart) usersChart.destroy();
+                usersChart = new Chart(barCtx, {
+                    type: 'bar',
+                    data: { labels: userLabels, datasets: [{ label: 'Actions', data: userData, backgroundColor: '#0ea5e9', borderRadius: 8 }] },
+                    options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'top' } } }
+                });
+            } catch(e) { console.error(e); }
+        }
+        
+        async function loadUsersFilter() {
+            try {
+                const resp = await fetch('/api/users/');
+                const users = await resp.json();
+                const select = document.getElementById('filterUser');
+                select.innerHTML = '<option value="">Tous</option>' + users.map(u => `<option value="${u.id}">${u.username}</option>`).join('');
+            } catch(e) { console.error(e); }
+        }
+        
+        async function applyFilters() {
+            const user = document.getElementById('filterUser').value;
+            const action = document.getElementById('filterAction').value;
+            const startDate = document.getElementById('filterStartDate').value;
+            const endDate = document.getElementById('filterEndDate').value;
+            const limit = document.getElementById('filterLimit').value;
+            
+            let url = `/api/logs/?limit=${limit}`;
+            if (user) url += `&user_id=${user}`;
+            if (action) url += `&action=${encodeURIComponent(action)}`;
+            if (startDate) url += `&start_date=${startDate}`;
+            if (endDate) url += `&end_date=${endDate}`;
+            
+            try {
+                const resp = await fetch(url);
+                const logs = await resp.json();
+                const tbody = document.getElementById('logsTable');
+                if (!logs.length) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Aucun log trouvé</td></tr>'; return; }
+                
+                tbody.innerHTML = logs.map(log => {
+                    let roleClass = '';
+                    if (log.user_role === 'ADMIN') roleClass = 'badge-admin';
+                    else if (log.user_role === 'OPERATOR') roleClass = 'badge-operator';
+                    else roleClass = 'badge-viewer';
+                    return `<tr>
+                        <td><strong>${log.username}</strong></td>
+                        <td><span class="badge ${roleClass}">${log.user_role}</span></td>
+                        <td>${escapeHtml(log.action)}</td>
+                        <td>${new Date(log.timestamp).toLocaleString()}</td>
+                        <td>${log.ip_address || '-'}</td>
+                    </tr>`;
+                }).join('');
+            } catch(e) { console.error(e); }
+        }
+        
+        async function exportLogs() {
+            window.open('/api/logs/export/', '_blank');
+        }
+        
+        function escapeHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+        
+        async function init() {
+            await loadStats();
+            await loadUsersFilter();
+            await applyFilters();
+            setInterval(() => { loadStats(); applyFilters(); }, 30000);
+        }
+        
+        init();
+    </script>
+</body>
+</html>

@@ -14,8 +14,6 @@
             color: #e2e8f0;
             min-height: 100vh;
         }
-        
-        /* Navigation */
         .navbar {
             background: #0f172a;
             padding: 15px 30px;
@@ -50,10 +48,11 @@
             background: #1e293b;
             color: #fbbf24;
         }
-        
-        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
-        
-        /* Header */
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
         .header {
             display: flex;
             justify-content: space-between;
@@ -83,7 +82,6 @@
         }
         @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
         
-        /* KPI Grid */
         .kpi-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -99,15 +97,12 @@
         .kpi-title { font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; }
         .kpi-value { font-size: 1.8rem; font-weight: bold; }
         
-        /* Two columns layout */
-        .two-columns {
+        .charts-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(3, 1fr);
             gap: 25px;
             margin-bottom: 30px;
         }
-        
-        /* Cards */
         .card {
             background: #1e293b;
             border-radius: 15px;
@@ -117,10 +112,9 @@
         .card h3 {
             color: #fbbf24;
             margin-bottom: 15px;
-            font-size: 1.1rem;
+            font-size: 1rem;
+            text-align: center;
         }
-        
-        /* Alert list */
         .alert-list {
             max-height: 400px;
             overflow-y: auto;
@@ -138,10 +132,7 @@
         .alert-item.high { background: rgba(249,115,22,0.1); border-left: 3px solid #f97316; }
         .alert-item.medium { background: rgba(234,179,8,0.1); border-left: 3px solid #eab308; }
         .alert-fuel { font-weight: bold; color: #fbbf24; }
-        .alert-reason { font-size: 0.8rem; color: #94a3b8; }
-        .alert-time { font-size: 0.7rem; color: #64748b; }
         
-        /* History Table */
         .history-table {
             overflow-x: auto;
             max-height: 400px;
@@ -164,19 +155,60 @@
         }
         .alert-row { background: rgba(239,68,68,0.1); }
         .badge-alert { color: #ef4444; font-weight: bold; }
-        .badge-ok { color: #22c55e; }
         
-        footer {
+        /* Styles pour les thermomètres */
+        .thermometer-container {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .thermometer {
             text-align: center;
-            margin-top: 30px;
-            padding-top: 20px;
-            border-top: 1px solid #1e293b;
-            color: #64748b;
-            font-size: 0.8rem;
+            width: 80px;
+        }
+        .thermometer-label {
+            font-size: 0.7rem;
+            margin-bottom: 5px;
+            color: #94a3b8;
+        }
+        .thermometer-bar {
+            width: 30px;
+            height: 150px;
+            background: #0f172a;
+            border-radius: 20px;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #334155;
+        }
+        .thermometer-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(0deg, #ef4444, #fbbf24);
+            transition: height 0.5s;
+            border-radius: 20px;
+        }
+        .thermometer-value {
+            font-size: 0.7rem;
+            margin-top: 5px;
+            color: #fbbf24;
         }
         
+        footer { text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #1e293b; color: #64748b; font-size: 0.8rem; }
+        footer a { color: #fbbf24; text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+
+        .nav-link.logout { background: #7f1d1d; color: white; }
+        .nav-link.logout:hover { background: #991b1b; }
+        
+        @media (max-width: 1024px) {
+            .charts-grid { grid-template-columns: repeat(2, 1fr); }
+        }
         @media (max-width: 768px) {
-            .two-columns { grid-template-columns: 1fr; }
+            .charts-grid { grid-template-columns: 1fr; }
             .nav-links { flex-wrap: wrap; }
         }
     </style>
@@ -186,12 +218,17 @@
         <div class="logo">🛢️ IND FUEL Monitoring</div>
         <div class="nav-links">
             <a href="/" class="nav-link active">📊 Dashboard</a>
-            <a href="/fuels" class="nav-link">⛽ Surveillance Fuels</a>
-            <a href="/recommendations" class="nav-link">📋 États & Recommandations</a>
+            <a href="/fuels" class="nav-link">⛽ Fuels</a>
+            <a href="/recommendations" class="nav-link">📋 Analyse</a>
+            {% if request.user.is_superuser %}
+            <a href="/users" class="nav-link">👥 Utilisateurs</a>
+            <a href="/logs" class="nav-link">📜 Logs</a>
+            {% endif %}
+            <a href="/logout" class="nav-link logout">🚪 Déconnexion</a>
         </div>
     </nav>
 
-    <div class="container">
+    <div class="dashboard-container">
         <div class="header">
             <h1>📈 Dashboard temps réel</h1>
             <div class="timer-section">
@@ -210,7 +247,7 @@
             </div>
         </div>
 
-        <!-- KPI Grid -->
+        <!-- KPIs -->
         <div class="kpi-grid" id="kpiGrid">
             <div class="kpi-card"><div class="kpi-title">Pression moyenne</div><div class="kpi-value" id="avgPressure">-- bar</div></div>
             <div class="kpi-card"><div class="kpi-title">Débit moyen</div><div class="kpi-value" id="avgFlow">-- m³/h</div></div>
@@ -220,27 +257,59 @@
             <div class="kpi-card"><div class="kpi-title">Fuels arrêtés</div><div class="kpi-value" id="stoppedFuels">--</div></div>
         </div>
 
-        <!-- Two columns -->
-        <div class="two-columns">
-            <!-- Top 10 Alertes -->
+        <!-- Graphs grid -->
+        <div class="charts-grid">
+            <!-- Pie Chart : Répartition de criticité -->
             <div class="card">
-                <h3>🚨 TOP 10 ALERTES CRITIQUES</h3>
-                <div class="alert-list" id="topAlertsList">
-                    <div style="text-align:center; padding:20px;">Chargement...</div>
-                </div>
+                <h3>🥧 Niveau de criticité des derniers incidents</h3>
+                <canvas id="criticityPieChart" style="height:250px; width:100%"></canvas>
             </div>
-
-            <!-- Fuels arrêtés -->
+            
+            <!-- Circular gauge : Taux d'utilisation du pipeline -->
             <div class="card">
-                <h3>⏸️ ARRÊTS DE SIMULATION</h3>
-                <div class="alert-list" id="stoppedFuelsList">
-                    <div style="text-align:center; padding:20px;">Chargement...</div>
-                </div>
+                <h3>⚡ Taux d'utilisation du pipeline</h3>
+                <canvas id="utilisationGaugeChart" style="height:250px; width:100%"></canvas>
+            </div>
+            
+            <!-- Thermomètres : Distribution des pressions par fuel -->
+            <div class="card">
+                <h3>🌡️ Distribution des pressions par fuel</h3>
+                <div class="thermometer-container" id="pressureThermometers"></div>
+            </div>
+            
+            <!-- Bar chart : Production moyenne par fuel -->
+            <div class="card">
+                <h3>🧊 Production moyenne par fuel</h3>
+                <canvas id="productionCubeChart" style="height:250px; width:100%"></canvas>
+            </div>
+            
+            <!-- Liquid chart : Niveau de stock global -->
+            <div class="card">
+                <h3>💧 Niveau de stock global</h3>
+                <canvas id="liquidStockGauge" style="height:250px; width:100%"></canvas>
+            </div>
+            
+            <!-- Histogramme : Distribution des températures -->
+            <div class="card">
+                <h3>📊 Distribution des températures</h3>
+                <canvas id="tempHistogram" style="height:250px; width:100%"></canvas>
             </div>
         </div>
 
-        <!-- Historique complet -->
-        <div class="card" style="margin-top:0;">
+        <!-- Alertes et historiques -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 30px;">
+            <div class="card">
+                <h3>🚨 TOP 10 ALERTES CRITIQUES</h3>
+                <div class="alert-list" id="topAlertsList"><div style="text-align:center; padding:20px;">Chargement...</div></div>
+            </div>
+            <div class="card">
+                <h3>⏸️ ARRÊTS DE SIMULATION</h3>
+                <div class="alert-list" id="stoppedFuelsList"><div style="text-align:center; padding:20px;">Chargement...</div></div>
+            </div>
+        </div>
+
+        <!-- Historique -->
+        <div class="card">
             <h3>📋 HISTORIQUE DES MESURES (50 dernières)</h3>
             <div class="history-table">
                 <table id="historyTable">
@@ -250,157 +319,201 @@
             </div>
         </div>
 
-        <footer>IND FUEL Monitoring v3.0 | PostgreSQL + Django + WebSocket | Multi-fuel en temps réel</footer>
-    </div>
+       <footer>
+        <p>© 2025-2026 - junior Martin BAKETEG - <a href="mailto:juniorbaketegmartin@gmail.com">juniorbaketegmartin@gmail.com</a> - v5.0</p>
+    </footer>
 
     <script>
-        let historyData = { timestamps: [], pressure: [], flow: [], temperature: [], fuel: [] };
-        let lastMeasureTime = null;
-        let sessionStartTime = Date.now();
-        let countdownInterval = null;
-
-        // ========== CHARGEMENT INITIAL ==========
-        async function loadKPI() {
-            try {
-                const resp = await fetch('/api/kpi/');
-                const kpi = await resp.json();
-                document.getElementById('avgPressure').innerHTML = kpi.avg_pressure + ' bar';
-                document.getElementById('avgFlow').innerHTML = kpi.avg_flow + ' m³/h';
-                document.getElementById('avgTemp').innerHTML = kpi.avg_temperature + ' °C';
-                document.getElementById('alertCount').innerHTML = kpi.alert_count;
-            } catch(e) { console.error(e); }
+        // Stockage de l'heure de début de session (persistant)
+        if (!localStorage.getItem('sessionStartTime')) {
+            localStorage.setItem('sessionStartTime', Date.now());
         }
 
-        async function loadFuelsStatus() {
-            try {
-                const resp = await fetch('/api/fuels/');
-                const fuels = await resp.json();
-                const active = fuels.filter(f => f.is_active).length;
-                const stopped = fuels.filter(f => !f.is_active).length;
-                document.getElementById('activeFuels').innerHTML = active;
-                document.getElementById('stoppedFuels').innerHTML = stopped;
-            } catch(e) { console.error(e); }
+        let rawHistory = [];
+
+        async function loadHistoryForCharts() {
+            const resp = await fetch('/api/recent/?limit=200');
+            rawHistory = await resp.json();
+            updateAllCharts();
+            updateThermometers();
         }
 
-        async function loadTopAlerts() {
-            try {
-                const resp = await fetch('/api/top-alerts/?limit=10');
-                const alerts = await resp.json();
-                const container = document.getElementById('topAlertsList');
-                if (alerts.length === 0) {
-                    container.innerHTML = '<div style="text-align:center; padding:20px;">✅ Aucune alerte critique</div>';
-                    return;
-                }
-                container.innerHTML = alerts.map(a => {
-                    let severityClass = '';
-                    if (a.alert_level >= 3) severityClass = 'critical';
-                    else if (a.alert_level >= 2) severityClass = 'high';
-                    else severityClass = 'medium';
-                    return `<div class="alert-item ${severityClass}">
-                        <div><span class="alert-fuel">${a.fuel_name}</span><br><span class="alert-reason">${a.alert_reason}</span></div>
-                        <div class="alert-time">${new Date(a.timestamp).toLocaleTimeString()}</div>
-                    </div>`;
-                }).join('');
-            } catch(e) { console.error(e); }
+        function updateAllCharts() {
+            if (!rawHistory.length) return;
+
+            // Pie chart : Niveau de criticité
+            let criticData = {0:0,1:0,2:0,3:0};
+            rawHistory.forEach(m => {
+                let level = 0;
+                if (m.pressure < 2 || m.pressure > 3) level++;
+                if (m.flow < 100 || m.flow > 140) level++;
+                if (m.temperature < 42 || m.temperature > 50) level++;
+                criticData[level]++;
+            });
+            const pieCtx = document.getElementById('criticityPieChart').getContext('2d');
+            if (window.pieChart) window.pieChart.destroy();
+            window.pieChart = new Chart(pieCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['✅ Normal (0)', '⚠️ Faible (1)', '⚠️⚠️ Moyen (2)', '🚨 Critique (3)'],
+                    datasets: [{ data: [criticData[0], criticData[1], criticData[2], criticData[3]], backgroundColor: ['#22c55e', '#eab308', '#f97316', '#ef4444'] }]
+                },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom' } } }
+            });
+
+            // Gauge chart (taux utilisation)
+            let lastPressures = rawHistory.slice(0,10).map(m => m.pressure);
+            let avgP = lastPressures.reduce((a,b)=>a+b,0)/lastPressures.length;
+            let utilPercent = Math.min(100, Math.round((avgP / 3.0) * 100));
+            const gaugeCtx = document.getElementById('utilisationGaugeChart').getContext('2d');
+            if (window.gaugeChart) window.gaugeChart.destroy();
+            window.gaugeChart = new Chart(gaugeCtx, {
+                type: 'doughnut',
+                data: { labels: ['Utilisation', 'Reste'], datasets: [{ data: [utilPercent, 100-utilPercent], backgroundColor: ['#3b82f6', '#334155'] }] },
+                options: { cutout: '70%', responsive: true, plugins: { tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.raw}%` } } } }
+            });
+
+            // Bar chart production par fuel
+            const fuels = [...new Set(rawHistory.map(m=>m.fuel_name))];
+            const prodData = fuels.map(f => {
+                let mesures = rawHistory.filter(m=>m.fuel_name===f).slice(0,20);
+                let avgFlow = mesures.reduce((s,m)=>s+m.flow,0)/(mesures.length||1);
+                return avgFlow;
+            });
+            const cubeCtx = document.getElementById('productionCubeChart').getContext('2d');
+            if (window.cubeChart) window.cubeChart.destroy();
+            window.cubeChart = new Chart(cubeCtx, {
+                type: 'bar',
+                data: { labels: fuels, datasets: [{ label: 'Débit moyen (m³/h)', data: prodData, backgroundColor: '#0ea5e9' }] },
+                options: { responsive: true, plugins: { legend: { position: 'top' } } }
+            });
+
+            // Liquid chart stock global
+            let currentStock = 65;
+            const liquidCtx = document.getElementById('liquidStockGauge').getContext('2d');
+            if (window.liquidChart) window.liquidChart.destroy();
+            window.liquidChart = new Chart(liquidCtx, {
+                type: 'doughnut',
+                data: { labels: ['Stock restant', 'Consommé'], datasets: [{ data: [currentStock, 100-currentStock], backgroundColor: ['#22c55e', '#475569'] }] },
+                options: { cutout: '65%', responsive: true, plugins: { tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.raw}%` } } } }
+            });
+
+            // Histogramme des températures
+            const temps = rawHistory.map(m => m.temperature);
+            const minT = 38, maxT = 54, stepT = 2;
+            let tempBins = Array(Math.ceil((maxT-minT)/stepT)).fill(0);
+            temps.forEach(t => {
+                let idx = Math.floor((t - minT)/stepT);
+                if(idx>=0 && idx<tempBins.length) tempBins[idx]++;
+            });
+            const tempLabels = tempBins.map((_,i) => (minT + i*stepT).toFixed(0) + '°C');
+            const tempCtx = document.getElementById('tempHistogram').getContext('2d');
+            if (window.tempChart) window.tempChart.destroy();
+            window.tempChart = new Chart(tempCtx, {
+                type: 'bar',
+                data: { labels: tempLabels, datasets: [{ label: 'Fréquence', data: tempBins, backgroundColor: '#f97316' }] },
+                options: { responsive: true, plugins: { legend: { position: 'top' } } }
+            });
         }
 
-        async function loadStoppedFuels() {
-            try {
-                const resp = await fetch('/api/stopped-fuels/');
-                const stops = await resp.json();
-                const container = document.getElementById('stoppedFuelsList');
-                if (stops.length === 0) {
-                    container.innerHTML = '<div style="text-align:center; padding:20px;">✅ Tous les fuels sont actifs</div>';
-                    return;
-                }
-                container.innerHTML = stops.map(s => `
-                    <div class="alert-item">
-                        <div><span class="alert-fuel">⏹️ ${s.name}</span></div>
-                        <div class="alert-time">Arrêté le ${new Date(s.stopped_at).toLocaleString()}</div>
+        function updateThermometers() {
+            if (!rawHistory.length) return;
+            const fuels = [...new Set(rawHistory.map(m=>m.fuel_name))];
+            const container = document.getElementById('pressureThermometers');
+            
+            // Dernières pressions par fuel
+            const lastPressures = {};
+            fuels.forEach(f => {
+                const last = rawHistory.find(m => m.fuel_name === f);
+                if (last) lastPressures[f] = last.pressure;
+            });
+            
+            container.innerHTML = fuels.map(fuel => {
+                const pressure = lastPressures[fuel] || 0;
+                const percent = Math.min(100, Math.max(0, (pressure / 3.5) * 100));
+                return `
+                    <div class="thermometer">
+                        <div class="thermometer-label">${fuel}</div>
+                        <div class="thermometer-bar">
+                            <div class="thermometer-fill" style="height: ${percent}%;"></div>
+                        </div>
+                        <div class="thermometer-value">${pressure} bar</div>
                     </div>
-                `).join('');
-            } catch(e) { console.error(e); }
+                `;
+            }).join('');
         }
 
-        async function loadHistoryFromDB() {
-            try {
-                const resp = await fetch('/api/recent/?limit=50');
-                const data = await resp.json();
-                const tbody = document.getElementById('historyBody');
-                if (data.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="6">Aucune donnée</td></tr>';
-                    return;
-                }
-                tbody.innerHTML = data.map(item => {
-                    const isAlert = (item.pressure < 2.0 || item.pressure > 3.0 || item.flow < 100 || item.flow > 140 || item.temperature < 42 || item.temperature > 50);
-                    const rowClass = isAlert ? 'alert-row' : '';
-                    const status = isAlert ? '<span class="badge-alert">⚠️ ALERTE</span>' : '<span class="badge-ok">✓ OK</span>';
-                    return `<tr class="${rowClass}">
-                        <td><strong>${item.fuel_name || 'N/A'}</strong></td>
-                        <td>${new Date(item.timestamp).toLocaleTimeString()}</td>
-                        <td>${item.pressure}</td>
-                        <td>${item.flow}</td>
-                        <td>${item.temperature}</td>
-                        <td>${status}</td>
-                    </tr>`;
-                }).join('');
-            } catch(e) { console.error(e); }
+        // --- Fonctions existantes ---
+        async function loadKPI() {
+            const resp = await fetch('/api/kpi/');
+            const kpi = await resp.json();
+            document.getElementById('avgPressure').innerHTML = kpi.avg_pressure + ' bar';
+            document.getElementById('avgFlow').innerHTML = kpi.avg_flow + ' m³/h';
+            document.getElementById('avgTemp').innerHTML = kpi.avg_temperature + ' °C';
+            document.getElementById('alertCount').innerHTML = kpi.alert_count;
         }
-
-        // ========== WEBSOCKET TEMPS RÉEL ==========
+        async function loadFuelsStatus() {
+            const resp = await fetch('/api/fuels/');
+            const fuels = await resp.json();
+            const active = fuels.filter(f => f.is_active).length;
+            const stopped = fuels.filter(f => !f.is_active).length;
+            document.getElementById('activeFuels').innerHTML = active;
+            document.getElementById('stoppedFuels').innerHTML = stopped;
+        }
+        async function loadTopAlerts() {
+            const resp = await fetch('/api/top-alerts/?limit=10');
+            const alerts = await resp.json();
+            const container = document.getElementById('topAlertsList');
+            if (!alerts.length) { container.innerHTML = '<div style="text-align:center; padding:20px;">✅ Aucune alerte critique</div>'; return; }
+            container.innerHTML = alerts.map(a => `<div class="alert-item critical"><div><span class="alert-fuel">${a.fuel_name}</span><br><span class="alert-reason">${a.alert_reason}</span></div><div class="alert-time">${new Date(a.timestamp).toLocaleTimeString()}</div></div>`).join('');
+        }
+        async function loadStoppedFuels() {
+            const resp = await fetch('/api/stopped-fuels/');
+            const stops = await resp.json();
+            const container = document.getElementById('stoppedFuelsList');
+            if (!stops.length) { container.innerHTML = '<div style="text-align:center; padding:20px;">✅ Tous les fuels sont actifs</div>'; return; }
+            container.innerHTML = stops.map(s => `<div class="alert-item"><div><span class="alert-fuel">⏹️ ${s.name}</span></div><div class="alert-time">Arrêté le ${new Date(s.stopped_at).toLocaleString()}</div></div>`).join('');
+        }
+        async function loadHistoryTable() {
+            const resp = await fetch('/api/recent/?limit=50');
+            const data = await resp.json();
+            const tbody = document.getElementById('historyBody');
+            if (!data.length) { tbody.innerHTML = '<tr><td colspan="6">Aucune donnée</td></tr>'; return; }
+            tbody.innerHTML = data.map(item => {
+                const isAlert = (item.pressure < 2.0 || item.pressure > 3.0 || item.flow < 100 || item.flow > 140 || item.temperature < 42 || item.temperature > 50);
+                const rowClass = isAlert ? 'alert-row' : '';
+                const status = isAlert ? '<span class="badge-alert">⚠️ ALERTE</span>' : '<span class="badge-ok">✓ OK</span>';
+                return `<tr class="${rowClass}"><td><strong>${item.fuel_name || 'N/A'}</strong></td><td>${new Date(item.timestamp).toLocaleTimeString()}</td><td>${item.pressure}</td><td>${item.flow}</td><td>${item.temperature}</td><td>${status}</td></tr>`;
+            }).join('');
+        }
+        
         function connectWebSocket() {
             const ws = new WebSocket('ws://localhost:8000/ws/sensors/');
-            ws.onopen = () => {
-                console.log('✅ WebSocket connecté');
-                document.getElementById('statusText').textContent = 'LIVE';
-                startCountdown(2);
-            };
-            ws.onmessage = (e) => {
-                const data = JSON.parse(e.data);
-                console.log('📡 Reçu:', data);
-                // Rafraîchir toutes les données
-                loadKPI();
-                loadFuelsStatus();
-                loadTopAlerts();
-                loadStoppedFuels();
-                loadHistoryFromDB();
-                startCountdown(2);
-            };
-            ws.onerror = () => { document.getElementById('statusText').textContent = 'OFFLINE'; };
-            ws.onclose = () => {
-                document.getElementById('statusText').textContent = 'OFFLINE';
-                setTimeout(connectWebSocket, 3000);
-            };
+            ws.onopen = () => { console.log('WebSocket connecté'); document.getElementById('statusText').textContent = 'LIVE'; startCountdown(2); };
+            ws.onmessage = async (e) => { await loadHistoryForCharts(); await loadKPI(); await loadFuelsStatus(); await loadTopAlerts(); await loadStoppedFuels(); await loadHistoryTable(); startCountdown(2); };
+            ws.onclose = () => { document.getElementById('statusText').textContent = 'OFFLINE'; setTimeout(connectWebSocket, 3000); };
         }
-
-        function startCountdown(seconds) {
-            if (countdownInterval) clearInterval(countdownInterval);
-            let remaining = seconds;
-            const el = document.getElementById('countdown');
-            countdownInterval = setInterval(() => {
-                if (remaining <= 0) { el.textContent = '0s'; clearInterval(countdownInterval); }
-                else { el.textContent = remaining + 's'; remaining--; }
-            }, 1000);
-        }
-
+        
+        let countdownInterval;
+        function startCountdown(s) { if(countdownInterval) clearInterval(countdownInterval); let r=s; const el=document.getElementById('countdown'); countdownInterval=setInterval(()=>{ if(r<=0){el.textContent='0s';clearInterval(countdownInterval);}else{el.textContent=r+'s';r--;} },1000);}
+        
         function updateSessionTimer() {
-            const elapsed = Math.floor((Date.now() - sessionStartTime) / 1000);
-            const h = String(Math.floor(elapsed / 3600)).padStart(2,'0');
-            const m = String(Math.floor((elapsed % 3600) / 60)).padStart(2,'0');
-            const s = String(elapsed % 60).padStart(2,'0');
-            document.getElementById('sessionTimer').textContent = `${h}:${m}:${s}`;
+            const start = parseInt(localStorage.getItem('sessionStartTime'));
+            const elapsed = Math.floor((Date.now() - start) / 1000);
+            document.getElementById('sessionTimer').innerText = 
+                `${String(Math.floor(elapsed/3600)).padStart(2,'0')}:${String(Math.floor((elapsed%3600)/60)).padStart(2,'0')}:${String(elapsed%60).padStart(2,'0')}`;
         }
-
-        // ========== INIT ==========
-        async function init() {
-            await loadKPI();
-            await loadFuelsStatus();
-            await loadTopAlerts();
-            await loadStoppedFuels();
-            await loadHistoryFromDB();
-            connectWebSocket();
-            setInterval(updateSessionTimer, 1000);
-            setInterval(() => { loadKPI(); loadFuelsStatus(); loadTopAlerts(); loadStoppedFuels(); }, 30000);
+        
+        async function init() { 
+            await loadHistoryForCharts(); 
+            await loadKPI(); 
+            await loadFuelsStatus(); 
+            await loadTopAlerts(); 
+            await loadStoppedFuels(); 
+            await loadHistoryTable(); 
+            connectWebSocket(); 
+            setInterval(updateSessionTimer, 1000); 
+            setInterval(()=>{ loadKPI(); loadFuelsStatus(); loadTopAlerts(); loadStoppedFuels(); loadHistoryTable(); }, 30000);
         }
         init();
     </script>

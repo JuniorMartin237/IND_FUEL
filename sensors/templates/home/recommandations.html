@@ -7,102 +7,67 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: 'Segoe UI', sans-serif;
-            background: linear-gradient(135deg, #0a0f1e 0%, #0f172a 100%);
-            color: #e2e8f0;
-            min-height: 100vh;
-        }
-        .navbar {
-            background: #0f172a;
-            padding: 15px 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 2px solid #fbbf24;
-        }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #0a0f1e 0%, #0f172a 100%); color: #e2e8f0; min-height: 100vh; }
+        .navbar { background: #0f172a; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #fbbf24; }
         .logo { font-size: 1.5rem; font-weight: bold; background: linear-gradient(135deg, #fbbf24, #ff6b6b); -webkit-background-clip: text; background-clip: text; color: transparent; }
         .nav-links { display: flex; gap: 20px; }
         .nav-link { color: #94a3b8; text-decoration: none; padding: 8px 16px; border-radius: 8px; }
         .nav-link:hover, .nav-link.active { background: #1e293b; color: #fbbf24; }
-        
         .container { max-width: 1200px; margin: 0 auto; padding: 30px; }
         h1 { color: #fbbf24; margin-bottom: 20px; }
+        .grid-2cols { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 30px; }
+        .card { background: #1e293b; border-radius: 15px; padding: 20px; border: 1px solid #334155; }
+        .card h3 { color: #fbbf24; margin-bottom: 15px; font-size: 1.1rem; }
         
-        .grid-2cols {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 25px;
-            margin-bottom: 30px;
-        }
-        .card {
-            background: #1e293b;
-            border-radius: 15px;
-            padding: 20px;
-            border: 1px solid #334155;
-        }
-        .card h3 {
-            color: #fbbf24;
-            margin-bottom: 15px;
-            font-size: 1.1rem;
-        }
-        
-        .recommendation-item {
-            padding: 15px;
-            border-bottom: 1px solid #334155;
-        }
-        .recommendation-title {
-            font-weight: bold;
-            font-size: 1rem;
-            margin-bottom: 8px;
-        }
+        .recommendation-item { padding: 15px; border-bottom: 1px solid #334155; }
+        .rec-title { font-weight: bold; font-size: 1rem; margin-bottom: 8px; }
         .severity-3 { color: #ef4444; border-left: 3px solid #ef4444; padding-left: 12px; margin-bottom: 10px; }
-        .severity-2 { color: #f97316; border-left: 3px solid #f97316; padding-left: 12px; margin-bottom: 10px; }
-        .severity-1 { color: #eab308; border-left: 3px solid #eab308; padding-left: 12px; margin-bottom: 10px; }
+        .severity-2 { color: #f97316; border-left: 3px solid #f97316; padding-left: 12px; }
+        .severity-1 { color: #eab308; border-left: 3px solid #eab308; padding-left: 12px; }
         .rec-desc { color: #94a3b8; font-size: 0.85rem; margin: 5px 0; }
         .rec-action { background: #0f172a; padding: 8px; border-radius: 8px; margin-top: 8px; font-size: 0.85rem; color: #22c55e; }
         
-        .alert-stat-item {
-            display: flex;
-            justify-content: space-between;
+        /* Resource monitoring style task manager */
+        .resource-header {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            background: #0f172a;
             padding: 10px;
-            border-bottom: 1px solid #334155;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #fbbf24;
         }
-        
-        .resource-bar {
+        .resource-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            padding: 12px 10px;
+            border-bottom: 1px solid #334155;
+            align-items: center;
+        }
+        .resource-name { font-weight: bold; }
+        .resource-bar-container {
             background: #0f172a;
             border-radius: 10px;
             height: 20px;
             overflow: hidden;
-            margin: 10px 0;
         }
-        .resource-fill {
-            height: 100%;
-            transition: width 0.5s;
-        }
-        .resource-fill.cpu { background: #3b82f6; }
-        .resource-fill.memory { background: #22c55e; }
-        .resource-fill.disk { background: #fbbf24; }
+        .resource-bar { height: 100%; border-radius: 10px; transition: width 0.5s; }
+        .resource-bar.cpu { background: #3b82f6; }
+        .resource-bar.memory { background: #22c55e; }
+        .resource-bar.disk { background: #fbbf24; }
+        .resource-value { font-family: monospace; }
         
-        .kpi-mini {
-            display: flex;
-            justify-content: space-between;
-            margin: 15px 0;
-        }
-        .kpi-mini-item {
-            text-align: center;
-            flex: 1;
-        }
-        .kpi-mini-value {
-            font-size: 1.5rem;
-            font-weight: bold;
-        }
+        .performance-chart { margin-top: 20px; height: 200px; }
         
-        footer { text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #1e293b; color: #64748b; }
+        footer { text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #1e293b; color: #64748b; font-size: 0.8rem; }
+        footer a { color: #fbbf24; text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+
+        .nav-link.logout { background: #7f1d1d; color: white; }
+        .nav-link.logout:hover { background: #991b1b; }
         
-        @media (max-width: 768px) {
-            .grid-2cols { grid-template-columns: 1fr; }
-        }
+        @media (max-width: 768px) { .grid-2cols { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
@@ -110,122 +75,120 @@
         <div class="logo">🛢️ IND FUEL Monitoring</div>
         <div class="nav-links">
             <a href="/" class="nav-link">📊 Dashboard</a>
-            <a href="/fuels" class="nav-link">⛽ Surveillance Fuels</a>
-            <a href="/recommendations" class="nav-link active">📋 États & Recommandations</a>
-        </div>
-    </nav>
-
+            <a href="/fuels" class="nav-link">⛽ Fuels</a>
+            <a href="/recommendations" class="nav-link active">📋 Analyse</a>
+            {% if request.user.is_superuser %}
+            <a href="/users" class="nav-link">👥 Utilisateurs</a>
+            <a href="/logs" class="nav-link">📜 Logs</a>
+            {% endif %}
+            <a href="/logout" class="nav-link logout">🚪 Déconnexion</a>
+        </div></nav>
     <div class="container">
         <h1>📋 États & Recommandations</h1>
-        
         <div class="grid-2cols">
-            <!-- Recommandations par alerte -->
-            <div class="card">
-                <h3>📌 RECOMMANDATIONS D'ACTIONS</h3>
-                <div id="recommendationsList">
-                    <div style="text-align:center; padding:20px;">Chargement...</div>
-                </div>
-            </div>
-            
-            <!-- Alertes les plus critiques et récurrentes -->
-            <div class="card">
-                <h3>🔥 ALERTES LES PLUS RÉCURRENTES</h3>
-                <div id="topRecurrentAlerts">
-                    <div style="text-align:center; padding:20px;">Chargement...</div>
-                </div>
-            </div>
+            <div class="card"><h3>📌 RECOMMANDATIONS D'ACTIONS</h3><div id="recommendationsList"><div style="text-align:center; padding:20px;">Chargement...</div></div></div>
+            <div class="card"><h3>🔥 TOP 10 DERNIERS INCIDENTS CRITIQUES</h3><div id="topIncidentsList"><div style="text-align:center; padding:20px;">Chargement...</div></div></div>
         </div>
         
-        <!-- Surveillance des ressources -->
         <div class="card">
-            <h3>💻 SURVEILLANCE DES RESSOURCES SYSTÈME</h3>
-            <div class="kpi-mini">
-                <div class="kpi-mini-item"><div class="kpi-mini-value" id="cpuPercent">--%</div><div>CPU</div></div>
-                <div class="kpi-mini-item"><div class="kpi-mini-value" id="memoryPercent">--%</div><div>Mémoire</div></div>
-                <div class="kpi-mini-item"><div class="kpi-mini-value" id="diskPercent">--%</div><div>Disque</div></div>
-                <div class="kpi-mini-item"><div class="kpi-mini-value" id="activeFuelsCount">--</div><div>Fuels actifs</div></div>
-                <div class="kpi-mini-item"><div class="kpi-mini-value" id="alertsLastHour">--</div><div>Alertes/1h</div></div>
+            <h3>💻 SURVEILLANCE DES RESSOURCES (Gestionnaire de tâches)</h3>
+            <div class="resource-header">
+                <div>Processus / Ressource</div>
+                <div>Utilisation</div>
+                <div>Valeur</div>
+                <div>Statut</div>
             </div>
-            <div class="resource-bar"><div class="resource-fill cpu" id="cpuBar" style="width:0%"></div></div>
-            <div class="resource-bar"><div class="resource-fill memory" id="memoryBar" style="width:0%"></div></div>
-            <div class="resource-bar"><div class="resource-fill disk" id="diskBar" style="width:0%"></div></div>
+            <div id="resourcesList"></div>
+            <div class="performance-chart">
+                <canvas id="cpuHistoryChart"></canvas>
+            </div>
         </div>
-        
-        <footer>Actualisation automatique toutes les 10 secondes</footer>
+
+        <footer>
+            <p>© 2025-2026 - junior Martin BAKETEG - <a href="mailto:juniorbaketegmartin@gmail.com">juniorbaketegmartin@gmail.com</a> - v5.0</p>
+        </footer>
     </div>
 
     <script>
+        let cpuHistoryData = [];
+        let cpuHistoryChart = null;
+        
         async function loadRecommendations() {
-            try {
-                const resp = await fetch('/api/recommendations/');
-                const recs = await resp.json();
-                const container = document.getElementById('recommendationsList');
-                if (recs.length === 0) {
-                    container.innerHTML = '<div style="text-align:center; padding:20px;">Aucune recommandation configurée</div>';
-                    return;
-                }
-                container.innerHTML = recs.map(r => {
-                    let severityClass = '';
-                    if (r.severity === 3) severityClass = 'severity-3';
-                    else if (r.severity === 2) severityClass = 'severity-2';
-                    else severityClass = 'severity-1';
-                    return `
-                        <div class="recommendation-item">
-                            <div class="${severityClass}">
-                                <div class="recommendation-title">${r.title}</div>
-                                <div class="rec-desc">${r.description}</div>
-                                <div class="rec-action">🔧 ACTION: ${r.recommended_action}</div>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            } catch(e) { console.error(e); }
+            const resp = await fetch('/api/recommendations/');
+            const recs = await resp.json();
+            const container = document.getElementById('recommendationsList');
+            if (!recs.length) { container.innerHTML = '<div style="text-align:center; padding:20px;">Aucune recommandation</div>'; return; }
+            container.innerHTML = recs.map(r => `<div class="recommendation-item"><div class="${r.severity===3?'severity-3':r.severity===2?'severity-2':'severity-1'}"><div class="rec-title">${r.title}</div><div class="rec-desc">${r.description}</div><div class="rec-action">🔧 ACTION: ${r.recommended_action}</div></div></div>`).join('');
         }
         
-        async function loadRecurrentAlerts() {
-            try {
-                const resp = await fetch('/api/top-alerts/?limit=10');
-                const alerts = await resp.json();
-                const container = document.getElementById('topRecurrentAlerts');
-                if (alerts.length === 0) {
-                    container.innerHTML = '<div style="text-align:center; padding:20px;">✅ Aucune alerte récurrente</div>';
-                    return;
-                }
-                // Compter par fuel
-                const fuelCount = {};
-                alerts.forEach(a => { fuelCount[a.fuel_name] = (fuelCount[a.fuel_name] || 0) + 1; });
-                const sorted = Object.entries(fuelCount).sort((a,b) => b[1] - a[1]);
-                container.innerHTML = sorted.map(([fuel, count]) => `
-                    <div class="alert-stat-item">
-                        <span><strong>${fuel}</strong></span>
-                        <span class="alert">⚠️ ${count} alertes critiques</span>
-                    </div>
-                `).join('');
-            } catch(e) { console.error(e); }
+        async function loadTopIncidents() {
+            const resp = await fetch('/api/recent/?limit=100');
+            const all = await resp.json();
+            const incidents = all.filter(d => (d.pressure < 2 || d.pressure > 3 || d.flow < 100 || d.flow > 140 || d.temperature < 42 || d.temperature > 50)).slice(0,10);
+            const container = document.getElementById('topIncidentsList');
+            if (!incidents.length) {
+                container.innerHTML = '<div style="text-align:center; padding:20px;">✅ Aucun incident récent</div>';
+                return;
+            }
+            container.innerHTML = incidents.map(inc => `
+                <div style="border-bottom:1px solid #334155; padding:10px;">
+                    <strong>🔥 ${inc.fuel_name}</strong> - ${new Date(inc.timestamp).toLocaleString()}<br>
+                    ⚠️ ${inc.alert_reason || 'Alerte critique détectée'}
+                </div>
+            `).join('');
         }
         
         async function loadResources() {
-            try {
-                const resp = await fetch('/api/resources/');
-                const res = await resp.json();
-                document.getElementById('cpuPercent').innerHTML = res.cpu_percent + '%';
-                document.getElementById('memoryPercent').innerHTML = res.memory_percent + '%';
-                document.getElementById('diskPercent').innerHTML = res.disk_usage + '%';
-                document.getElementById('activeFuelsCount').innerHTML = res.active_fuels;
-                document.getElementById('alertsLastHour').innerHTML = res.alerts_last_hour;
-                document.getElementById('cpuBar').style.width = res.cpu_percent + '%';
-                document.getElementById('memoryBar').style.width = res.memory_percent + '%';
-                document.getElementById('diskBar').style.width = res.disk_usage + '%';
-            } catch(e) { console.error(e); }
+            const resp = await fetch('/api/resources/');
+            const res = await resp.json();
+            
+            // Mise à jour de l'affichage type gestionnaire de tâches
+            const container = document.getElementById('resourcesList');
+            const resources = [
+                { name: 'CPU', percent: res.cpu_percent, value: `${res.cpu_percent}%`, barClass: 'cpu', status: res.cpu_percent > 80 ? '⚠️ Élevé' : (res.cpu_percent > 60 ? '🟡 Modéré' : '✅ Normal') },
+                { name: 'Mémoire RAM', percent: res.memory_percent, value: `${res.memory_used} MB / ${res.memory_total} MB (${res.memory_percent}%)`, barClass: 'memory', status: res.memory_percent > 80 ? '⚠️ Élevé' : (res.memory_percent > 60 ? '🟡 Modéré' : '✅ Normal') },
+                { name: 'Disque', percent: res.disk_usage, value: `${res.disk_used} GB / ${res.disk_total} GB (${res.disk_usage}%)`, barClass: 'disk', status: res.disk_usage > 80 ? '⚠️ Élevé' : (res.disk_usage > 60 ? '🟡 Modéré' : '✅ Normal') },
+                { name: 'Fuels actifs', percent: (res.active_fuels / res.total_fuels) * 100, value: `${res.active_fuels} / ${res.total_fuels}`, barClass: 'cpu', status: res.active_fuels === res.total_fuels ? '✅ Tous actifs' : `${res.total_fuels - res.active_fuels} arrêté(s)` },
+                { name: 'Alertes (1h)', percent: Math.min(100, (res.alerts_last_hour / 50) * 100), value: `${res.alerts_last_hour} alertes`, barClass: 'cpu', status: res.alerts_last_hour > 20 ? '⚠️ Élevé' : (res.alerts_last_hour > 5 ? '🟡 Modéré' : '✅ Normal') }
+            ];
+            
+            container.innerHTML = resources.map(r => `
+                <div class="resource-row">
+                    <div class="resource-name">${r.name}</div>
+                    <div class="resource-bar-container"><div class="resource-bar ${r.barClass}" style="width: ${r.percent}%;"></div></div>
+                    <div class="resource-value">${r.value}</div>
+                    <div>${r.status}</div>
+                </div>
+            `).join('');
+            
+            // Mise à jour du graphique CPU
+            cpuHistoryData.push({ time: new Date().toLocaleTimeString(), value: res.cpu_percent });
+            if (cpuHistoryData.length > 20) cpuHistoryData.shift();
+            
+            if (cpuHistoryChart) {
+                cpuHistoryChart.data.labels = cpuHistoryData.map(d => d.time);
+                cpuHistoryChart.data.datasets[0].data = cpuHistoryData.map(d => d.value);
+                cpuHistoryChart.update();
+            }
         }
         
-        async function refreshAll() {
-            await loadRecommendations();
-            await loadRecurrentAlerts();
-            await loadResources();
+        function initCpuChart() {
+            const ctx = document.getElementById('cpuHistoryChart').getContext('2d');
+            cpuHistoryChart = new Chart(ctx, {
+                type: 'line',
+                data: { labels: [], datasets: [{ label: 'CPU %', data: [], borderColor: '#3b82f6', fill: true, backgroundColor: 'rgba(59,130,246,0.1)', tension: 0.3 }] },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'top' } }, scales: { y: { min: 0, max: 100 } } }
+            });
         }
         
-        refreshAll();
+        async function refreshAll() { 
+            await loadRecommendations(); 
+            await loadTopIncidents(); 
+            await loadResources(); 
+        }
+        
+        initCpuChart(); 
+        refreshAll(); 
         setInterval(refreshAll, 10000);
     </script>
 </body>

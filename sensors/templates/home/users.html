@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IND FUEL - Gestion des utilisateurs</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #0a0f1e 0%, #0f172a 100%); color: #e2e8f0; min-height: 100vh; }
+        .navbar { background: #0f172a; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #fbbf24; flex-wrap: wrap; gap: 10px; }
+        .logo { font-size: 1.5rem; font-weight: bold; background: linear-gradient(135deg, #fbbf24, #ff6b6b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .nav-links { display: flex; gap: 20px; flex-wrap: wrap; }
+        .nav-link { color: #94a3b8; text-decoration: none; padding: 8px 16px; border-radius: 8px; transition: all 0.3s; }
+        .nav-link:hover, .nav-link.active { background: #1e293b; color: #fbbf24; }
+        .nav-link.logout { background: #7f1d1d; color: white; }
+        .nav-link.logout:hover { background: #991b1b; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 30px; }
+        h1 { color: #fbbf24; margin-bottom: 20px; }
+        .btn { background: #1e293b; border: 1px solid #334155; color: #e2e8f0; padding: 10px 20px; border-radius: 8px; cursor: pointer; margin-bottom: 20px; margin-right: 10px; transition: all 0.3s; }
+        .btn-primary { background: #0ea5e9; border-color: #0ea5e9; }
+        .btn-primary:hover { background: #0284c7; }
+        .btn-warning { background: #b45309; border-color: #f97316; }
+        .btn-warning:hover { background: #c2410c; }
+        .btn-success { background: #14532d; border-color: #22c55e; }
+        .btn-sm { padding: 6px 12px; font-size: 0.8rem; margin: 0 2px; }
+        
+        table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 15px; overflow: hidden; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #334155; }
+        th { background: #0f172a; color: #fbbf24; }
+        .badge { padding: 4px 8px; border-radius: 20px; font-size: 0.7rem; display: inline-block; }
+        .badge-admin { background: #ef4444; color: white; }
+        .badge-operator { background: #0ea5e9; color: white; }
+        .badge-viewer { background: #22c55e; color: white; }
+        .badge-maintenance { background: #f97316; color: white; }
+        .badge-active { background: #22c55e; color: white; }
+        .badge-inactive { background: #64748b; color: white; }
+        
+        .modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: #1e293b; border-radius: 15px; padding: 25px; max-width: 500px; width: 90%; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-header h3 { color: #fbbf24; }
+        .close-modal { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #94a3b8; }
+        input, select { width: 100%; padding: 10px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white; }
+        .checkbox-group { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+        
+        footer { text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #1e293b; color: #64748b; font-size: 0.8rem; }
+        footer a { color: #fbbf24; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">🛢️ IND FUEL Monitoring</div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">📊 Dashboard</a>
+            <a href="/fuels" class="nav-link">⛽ Fuels</a>
+            <a href="/recommendations" class="nav-link">📋 Analyse</a>
+            {% if request.user.is_superuser %}
+            <a href="/users" class="nav-link active">👥 Utilisateurs</a>
+            <a href="/logs" class="nav-link">📜 Logs</a>
+            {% endif %}
+            <a href="/logout" class="nav-link logout">🚪 Déconnexion</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>👥 Gestion des utilisateurs</h1>
+        <button class="btn btn-primary" onclick="openAddModal()">+ Ajouter un utilisateur</button>
+        
+        <div style="overflow-x: auto; margin-top: 20px;">
+            <table id="usersTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nom d'utilisateur</th>
+                        <th>Email</th>
+                        <th>Rôle</th>
+                        <th>Contrôle fuels</th>
+                        <th>Export data</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTableBody">
+                    <tr><td colspan="8" style="text-align:center;">Chargement des utilisateurs...</td</tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Ajouter un utilisateur</h3>
+                <button class="close-modal" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="userForm">
+                <div class="form-group">
+                    <label>Nom d'utilisateur *</label>
+                    <input type="text" id="username" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="email">
+                </div>
+                <div class="form-group">
+                    <label>Mot de passe <span id="passwordRequired">*</span></label>
+                    <input type="password" id="password">
+                    <small style="color:#64748b;">Laisser vide pour conserver l'ancien (en modification)</small>
+                </div>
+                <div class="form-group">
+                    <label>Rôle</label>
+                    <select id="role">
+                        <option value="VIEWER">Visiteur</option>
+                        <option value="OPERATOR">Opérateur</option>
+                        <option value="MAINTENANCE">Maintenance</option>
+                        <option value="ADMIN">Administrateur</option>
+                    </select>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="can_control"> 
+                    <label>Peut contrôler les fuels (démarrer/arrêter)</label>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="can_export"> 
+                    <label>Peut exporter les données CSV</label>
+                </div>
+                <button type="submit" class="btn btn-primary">Enregistrer</button>
+                <button type="button" class="btn" onclick="closeModal()">Annuler</button>
+            </form>
+        </div>
+    </div>
+
+    <footer>
+        <p>© 2025-2026 - junior Martin BAKETEG - <a href="mailto:juniorbaketegmartin@gmail.com">juniorbaketegmartin@gmail.com</a> - v5.0</p>
+    </footer>
+
+    <script>
+        let editingUserId = null;
+        
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        async function loadUsers() {
+            try {
+                const response = await fetch('/api/users/');
+                if (!response.ok) {
+                    throw new Error('Erreur HTTP: ' + response.status);
+                }
+                const users = await response.json();
+                const tbody = document.getElementById('usersTableBody');
+                
+                if (!users || users.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Aucun utilisateur trouvé</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = users.map(user => {
+                    let roleClass = '';
+                    if (user.role === 'ADMIN') roleClass = 'badge-admin';
+                    else if (user.role === 'OPERATOR') roleClass = 'badge-operator';
+                    else if (user.role === 'MAINTENANCE') roleClass = 'badge-maintenance';
+                    else roleClass = 'badge-viewer';
+                    
+                    const statusClass = user.is_active ? 'badge-active' : 'badge-inactive';
+                    const statusText = user.is_active ? '✅ Actif' : '⏸️ Inactif';
+                    
+                    return `
+                        <tr>
+                            <td>${user.id}</td>
+                            <td><strong>${escapeHtml(user.username)}</strong></td>
+                            <td>${escapeHtml(user.email || '-')}</td>
+                            <td><span class="badge ${roleClass}">${user.role}</span></td>
+                            <td>${user.can_control_fuels ? '✅ Oui' : '❌ Non'}</td>
+                            <td>${user.can_export_data ? '✅ Oui' : '❌ Non'}</td>
+                            <td><span class="badge ${statusClass}">${statusText}</span></td>
+                            <td>
+                                <button class="btn btn-sm" onclick="editUser(${user.id})">✏️ Modifier</button>
+                                <button class="btn btn-sm ${user.is_active ? 'btn-warning' : 'btn-success'}" onclick="toggleUser(${user.id})">
+                                    ${user.is_active ? '🔴 Désactiver' : '🟢 Activer'}
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Erreur:', error);
+                document.getElementById('usersTableBody').innerHTML = '<tr><td colspan="8" style="text-align:center;color:#ef4444;">Erreur de chargement des utilisateurs</td></tr>';
+            }
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function openAddModal() {
+            editingUserId = null;
+            document.getElementById('modalTitle').innerText = 'Ajouter un utilisateur';
+            document.getElementById('userForm').reset();
+            document.getElementById('password').required = true;
+            document.getElementById('passwordRequired').innerHTML = '*';
+            document.getElementById('userModal').style.display = 'flex';
+        }
+        
+        async function editUser(userId) {
+            try {
+                const response = await fetch('/api/users/');
+                const users = await response.json();
+                const user = users.find(u => u.id === userId);
+                if (!user) return;
+                
+                editingUserId = user.id;
+                document.getElementById('modalTitle').innerText = `Modifier ${user.username}`;
+                document.getElementById('username').value = user.username;
+                document.getElementById('email').value = user.email || '';
+                document.getElementById('role').value = user.role;
+                document.getElementById('can_control').checked = user.can_control_fuels;
+                document.getElementById('can_export').checked = user.can_export_data;
+                document.getElementById('password').required = false;
+                document.getElementById('passwordRequired').innerHTML = ' (laisser vide pour conserver)';
+                document.getElementById('userModal').style.display = 'flex';
+            } catch (error) {
+                alert('Erreur lors du chargement de l\'utilisateur');
+            }
+        }
+        
+        async function toggleUser(userId) {
+            if (!confirm('Voulez-vous changer le statut de cet utilisateur ?')) return;
+            
+            try {
+                const response = await fetch(`/api/users/${userId}/toggle/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                });
+                
+                if (response.ok) {
+                    loadUsers();
+                } else {
+                    const data = await response.json();
+                    alert(data.error || 'Erreur lors du changement de statut');
+                }
+            } catch (error) {
+                alert('Erreur réseau');
+            }
+        }
+        
+        function closeModal() {
+            document.getElementById('userModal').style.display = 'none';
+            editingUserId = null;
+        }
+        
+        document.getElementById('userForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = {
+                username: document.getElementById('username').value,
+                email: document.getElementById('email').value,
+                role: document.getElementById('role').value,
+                can_control_fuels: document.getElementById('can_control').checked,
+                can_export_data: document.getElementById('can_export').checked
+            };
+            
+            const password = document.getElementById('password').value;
+            
+            if (editingUserId === null) {
+                if (!password) {
+                    alert('Le mot de passe est requis pour la création');
+                    return;
+                }
+                formData.password = password;
+                
+                const response = await fetch('/api/users/create/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                if (response.ok) {
+                    closeModal();
+                    loadUsers();
+                } else {
+                    const error = await response.json();
+                    alert(error.error || 'Erreur lors de la création');
+                }
+            } else {
+                if (password) formData.password = password;
+                
+                const response = await fetch(`/api/users/${editingUserId}/update/`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                if (response.ok) {
+                    closeModal();
+                    loadUsers();
+                } else {
+                    const error = await response.json();
+                    alert(error.error || 'Erreur lors de la modification');
+                }
+            }
+        });
+        
+        window.onclick = function(event) {
+            const modal = document.getElementById('userModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        };
+        
+        loadUsers();
+    </script>
+</body>
+</html>
